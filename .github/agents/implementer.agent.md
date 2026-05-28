@@ -5,7 +5,9 @@ tools:
   - search/codebase
   - search/usages
   - edit
-  - runCommands
+  - execute/getTerminalOutput
+  - execute/runInTerminal
+  - read/terminalSelection
   - read/terminalLastCommand
 model:
   - GPT-5.4 (copilot)

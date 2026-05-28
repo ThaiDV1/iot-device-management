@@ -4,6 +4,39 @@ description: Coordinate Jira analysis, implementation, testing, git commit/push,
 tools:
   - agent
   - execute/runInTerminal
+  - execute/runInTerminal
+  - agent/runSubagent
+  - my-mcp-server-test/addCommentToJiraIssue
+  - my-mcp-server-test/addWorklogToJiraIssue
+  - my-mcp-server-test/atlassianUserInfo
+  - my-mcp-server-test/createConfluenceFooterComment
+  - my-mcp-server-test/createConfluenceInlineComment
+  - my-mcp-server-test/createConfluencePage
+  - my-mcp-server-test/createIssueLink
+  - my-mcp-server-test/createJiraIssue
+  - my-mcp-server-test/editJiraIssue
+  - my-mcp-server-test/fetch
+  - my-mcp-server-test/getAccessibleAtlassianResources
+  - my-mcp-server-test/getConfluenceCommentChildren
+  - my-mcp-server-test/getConfluencePage
+  - my-mcp-server-test/getConfluencePageDescendants
+  - my-mcp-server-test/getConfluencePageFooterComments
+  - my-mcp-server-test/getConfluencePageInlineComments
+  - my-mcp-server-test/getConfluenceSpaces
+  - my-mcp-server-test/getIssueLinkTypes
+  - my-mcp-server-test/getJiraIssue
+  - my-mcp-server-test/getJiraIssueRemoteIssueLinks
+  - my-mcp-server-test/getJiraIssueTypeMetaWithFields
+  - my-mcp-server-test/getJiraProjectIssueTypesMetadata
+  - my-mcp-server-test/getPagesInConfluenceSpace
+  - my-mcp-server-test/getTransitionsForJiraIssue
+  - my-mcp-server-test/getVisibleJiraProjects
+  - my-mcp-server-test/lookupJiraAccountId
+  - my-mcp-server-test/search
+  - my-mcp-server-test/searchConfluenceUsingCql
+  - my-mcp-server-test/searchJiraIssuesUsingJql
+  - my-mcp-server-test/transitionJiraIssue
+  - my-mcp-server-test/updateConfluencePage
 agents:
   - Jira Analyst
   - Implementer

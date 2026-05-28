@@ -4,6 +4,8 @@ from typing import Callable, Optional
 
 from websocket import WebSocketApp
 
+from utilities import build_handshake_message, validate_handshake_message
+
 
 class WebSocketManager:
     def __init__(
@@ -11,6 +13,7 @@ class WebSocketManager:
         logger,
         on_message: Optional[Callable[[str], None]] = None,
         on_status_change: Optional[Callable[[bool], None]] = None,
+        config: Optional[dict] = None,
     ) -> None:
         self.logger = logger
         self.on_message = on_message
@@ -18,6 +21,8 @@ class WebSocketManager:
         self.ws_app = None
         self.ws_thread = None
         self.connected = False
+        self.config = config or {}
+        self.handshake_state = {}
 
     def connect(self, ws_url: str) -> None:
         if self.connected:
@@ -77,12 +82,34 @@ class WebSocketManager:
     def _on_open(self, _ws) -> None:
         self._set_connected(True)
         self.logger.log("WebSocket connected.")
+        # Auto-send handshake if configured
+        try:
+            auto = self.config.get("HANDSHAKE_AUTO_SEND")
+        except Exception:
+            auto = False
+        if auto:
+            # send in background to avoid blocking open handler
+            threading.Thread(target=self.send_handshake, daemon=True).start()
 
     def _on_message(self, _ws, message: str) -> None:
-        if self.on_message:
-            self.on_message(message)
+        # Try to parse message JSON and handle handshake responses
+        parsed = None
+        try:
+            parsed = json.loads(message)
+        except Exception:
+            pass
+
+        if isinstance(parsed, dict) and parsed.get("type") in ("handshake_response", "handshake"):
+            # log and process handshake-related messages
+            self.logger.log(f"WebSocket handshake message received: {message}")
+            if parsed.get("type") == "handshake_response":
+                self.handle_handshake_response(parsed)
         else:
-            self.logger.log(f"WebSocket received: {message}")
+            if self.on_message:
+                self.on_message(message)
+            else:
+                self.logger.log(f"WebSocket received: {message}")
+
 
     def _on_error(self, _ws, error) -> None:
         self.logger.log(f"WebSocket error: {error}")
@@ -90,3 +117,33 @@ class WebSocketManager:
     def _on_close(self, _ws, close_status_code, close_msg) -> None:
         self._set_connected(False)
         self.logger.log(f"WebSocket closed. code={close_status_code}, message={close_msg}")
+
+    # Handshake methods
+    def send_handshake(self) -> None:
+        """Build, validate and send a handshake message over the active WebSocket."""
+        if not self.connected or self.ws_app is None:
+            self.logger.log("Cannot send handshake: WebSocket not connected.")
+            return
+        try:
+            msg = build_handshake_message(self.config)
+            if not validate_handshake_message(msg):
+                self.logger.log(f"Handshake message failed validation: {msg}")
+                return
+            raw = json.dumps(msg)
+            self.ws_app.send(raw)
+            self.logger.log(f"Sent handshake message: {raw}")
+        except Exception as exc:
+            self.logger.log(f"Error sending handshake: {exc}")
+
+    def trigger_handshake(self) -> None:
+        """Public method to trigger a handshake send asynchronously."""
+        threading.Thread(target=self.send_handshake, daemon=True).start()
+
+    def handle_handshake_response(self, response: dict) -> None:
+        """Process server handshake responses and log details."""
+        try:
+            # store last handshake response
+            self.handshake_state = response
+            self.logger.log(f"Processed handshake response: {json.dumps(response)}")
+        except Exception as exc:
+            self.logger.log(f"Error handling handshake response: {exc}")
