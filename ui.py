@@ -158,7 +158,16 @@ class AppUI:
             return None
 
     def _handle_ws_message(self, message: str) -> None:
-        self.logger.log(f"WebSocket received: {message}")
+        # Special-case handshake messages for clearer logging
+        try:
+            parsed = json.loads(message)
+        except Exception:
+            parsed = None
+
+        if isinstance(parsed, dict) and parsed.get("type") in ("handshake", "handshake_response"):
+            self.logger.log(f"Incoming handshake message: {json.dumps(parsed)}")
+        else:
+            self.logger.log(f"WebSocket received: {message}")
 
     def _handle_ws_status_change(self, connected: bool) -> None:
         self.ws_connected = connected
